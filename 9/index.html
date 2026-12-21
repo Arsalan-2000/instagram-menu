@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کافه ماهتاب | Lunar Café</title>
+    <!-- بارگذاری Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- بارگذاری فونت وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#04060d',
+                            900: '#070b18',
+                            800: '#0d152b',
+                        },
+                        gold: {
+                            300: '#f3e2b3',
+                            400: '#e5c16c',
+                            500: '#d4a346',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنظیمات پایه و اسکرول نرم */
+        html {
+            scroll-behavior: smooth;
+            background-color: #04060d;
+            color: #f8fafc;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 0%, #161d3a 0%, #090d1e 45%, #04060d 100%);
+        }
+
+        /* بوم ستاره‌ها در پس‌زمینه */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* کانتینر ماه متحرک (پارالاکس با اسکرول) */
+        #moon-layer {
+            position: fixed;
+            left: 50%;
+            /* اندازه بزرگ حدود 25% فضای صفحه */
+            width: min(56vw, 56vh, 500px);
+            height: min(56vw, 56vh, 500px);
+            transform: translate3d(-50%, 52vh, 0);
+            pointer-events: none;
+            z-index: 1;
+            will-change: transform, filter;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* هاله نور نرم اطراف ماه */
+        .moon-aura {
+            position: absolute;
+            width: 175%;
+            height: 175%;
+            border-radius: 50%;
+            background: radial-gradient(circle, 
+                rgba(248, 236, 204, 0.30) 0%, 
+                rgba(212, 163, 70, 0.14) 26%, 
+                rgba(110, 140, 215, 0.08) 50%, 
+                rgba(0, 0, 0, 0) 72%);
+            filter: blur(32px);
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        /* حلقه اتمسفری داخلی */
+        .moon-halo {
+            position: absolute;
+            width: 108%;
+            height: 108%;
+            border-radius: 50%;
+            box-shadow: 0 0 90px 28px rgba(248, 238, 210, 0.28),
+                        inset 0 0 40px 10px rgba(255, 245, 220, 0.12);
+            pointer-events: none;
+        }
+
+        /* بدنه اصلی ماه با تصویر واقعی و ادغام طبیعی در آسمان شب */
+        .moon-sphere {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            box-shadow: 
+                0 0 65px rgba(245, 233, 200, 0.36),
+                0 0 140px rgba(212, 163, 70, 0.18);
+            mix-blend-mode: screen;
+        }
+
+        .moon-img {
+            width: 108%;
+            height: 108%;
+            max-width: none;
+            object-fit: cover;
+            border-radius: 50%;
+            transform: scale(1.06);
+            filter: contrast(1.16) brightness(1.08) saturate(0.86);
+            clip-path: circle(48% at 50% 50%);
+            -webkit-mask-image: radial-gradient(circle, #000000 68%, transparent 71%);
+            mask-image: radial-gradient(circle, #000000 68%, transparent 71%);
+        }
+
+        /* لایه سایه نرم برای عمق سه‌بعدی ماه */
+        .moon-shading {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 28%, 
+                rgba(255, 252, 240, 0.16) 0%, 
+                rgba(255, 245, 215, 0.0) 56%, 
+                rgba(0, 0, 0, 0.0) 100%);
+            pointer-events: none;
+        }
+
+        /* استایل Glassmorphism برای کارت‌ها */
+        .glass-card {
+            background: rgba(12, 18, 36, 0.58);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(229, 193, 108, 0.22);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), 
+                        border-color 0.28s ease, 
+                        background-color 0.28s ease,
+                        box-shadow 0.28s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            background: rgba(18, 26, 52, 0.72);
+            border-color: rgba(229, 193, 108, 0.55);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 20px rgba(212, 163, 70, 0.14);
+        }
+
+        /* قاب تصویر دسته‌بندی و آیتم‌های منو با زوم نرم و حاشیه طلایی ظریف */
+        .menu-photo-frame {
+            overflow: hidden;
+            border: 1px solid rgba(229, 193, 108, 0.28);
+            background: rgba(7, 11, 24, 0.75);
+        }
+
+        .menu-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-card:hover .menu-photo,
+        .category-banner:hover .menu-photo {
+            transform: scale(1.07);
+        }
+
+        /* نوار ناوبری شیشه‌ای */
+        .glass-nav {
+            background: rgba(7, 11, 24, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(229, 193, 108, 0.18);
+        }
+
+        /* مخفی‌سازی اسکرول‌بار افقی تب‌های دسته‌بندی */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* انیمیشن ظریف دکمه افزودن */
+        .btn-gold {
+            background: linear-gradient(135deg, #e5c16c 0%, #c89232 100%);
+            color: #070b18;
+            transition: all 0.2s ease;
+        }
+        .btn-gold:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 16px rgba(229, 193, 108, 0.45);
+        }
+        .btn-gold:active {
+            transform: scale(0.95);
+        }
+
+        /* دکمه فیلتر فعال */
+        .cat-btn.active {
+            background: linear-gradient(135deg, #e5c16c 0%, #c89232 100%);
+            color: #070b18;
+            border-color: transparent;
+            box-shadow: 0 4px 16px rgba(212, 163, 70, 0.35);
+            font-weight: 700;
+        }
+
+        /* انیمیشن پالس ظریف روی نشانگر اسکرول */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.6s ease-in-out infinite;
+        }
+
+        /* انیمیشن باز شدن مودال */
+        @keyframes modalIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-animate {
+            animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* استایل نوتیفیکیشن (Toast) */
+        #toast {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-gold-400 selection:text-night-950">
+
+    <!-- پس‌زمینه ستاره‌های چشمک‌زن -->
+    <canvas id="starfield"></canvas>
+
+    <!-- لایه ماه کامل و درخشان متحرک با اسکرول -->
+    <div id="moon-layer" aria-hidden="true">
+        <div class="moon-aura" id="moon-aura"></div>
+        <div class="moon-halo"></div>
+        <div class="moon-sphere">
+            <img 
+                src="https://upload.wikimedia.org/wikipedia/commons/e/e1/FullMoon2010.jpg" 
+                alt="ماه کامل با کیفیت بالا" 
+                class="moon-img"
+                loading="eager"
+                decoding="async"
+                onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/1024px-FullMoon2010.jpg';"
+            >
+            <div class="moon-shading"></div>
+        </div>
+    </div>
+
+    <!-- هدر ثابت بالای صفحه -->
+    <header class="fixed top-0 inset-x-0 z-40 glass-nav">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-gold-500 to-gold-300 flex items-center justify-center shadow-lg shadow-gold-500/20">
+                    <!-- آیکون هلال ماه -->
+                    <svg class="w-5 h-5 text-night-950" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-gold-300 leading-none">کافه ماهتاب</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-300/80 tracking-widest mt-0.5 uppercase">Lunar Café</p>
+                </div>
+            </div>
+
+            <button 
+                onclick="toggleCartModal()" 
+                class="relative flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-gold-400/30 transition text-sm font-medium"
+                aria-label="مشاهده سبد سفارش"
+            >
+                <svg class="w-5 h-5 text-gold-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/>
+                </svg>
+                <span class="hidden sm:inline text-slate-100">سبد سفارش</span>
+                <span id="header-cart-badge" class="min-w-[20px] h-5 px-1.5 rounded-full bg-gold-400 text-night-950 text-xs font-bold flex items-center justify-center">۰</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- محتوای اصلی صفحه -->
+    <main class="relative z-10">
+
+        <!-- بخش خوش‌آمدگویی (Hero Section) -->
+        <section class="min-h-[82vh] flex flex-col items-center justify-center text-center px-4 pt-24 pb-12">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-night-900/60 border border-gold-400/30 text-gold-300 text-xs sm:text-sm backdrop-blur-md mb-6">
+                <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+                تجربه طعم‌های ماندگار زیر نور مهتاب
+            </span>
+            <h2 class="text-4xl sm:text-6xl font-extrabold text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
+                منوی دیجیتال <span class="text-transparent bg-clip-text bg-gradient-to-l from-gold-300 via-gold-400 to-amber-200">کافه ماهتاب</span>
+            </h2>
+            <p class="mt-4 max-w-xl text-sm sm:text-base text-slate-200/90 leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                با اسکرول به پایین، در کنار بالا آمدن ماه کامل در آسمان شب، منوی تخصصی قهوه‌ها، نوشیدنی‌های سرد و دسرهای دست‌ساز ما را کشف کنید.
+            </p>
+            <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+                <a href="#menu-section" class="btn-gold px-7 py-3 rounded-full font-bold text-sm sm:text-base shadow-lg">
+                    مشاهده منو
+                </a>
+                <button onclick="scrollToCategory('cold-bar')" class="px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 backdrop-blur-md text-sm sm:text-base transition">
+                    بار سرد و ماکتیل‌ها
+                </button>
+            </div>
+
+            <!-- نشانگر اسکرول به پایین -->
+            <a href="#menu-section" class="mt-16 flex flex-col items-center gap-2 text-gold-300/80 hover:text-gold-300 transition animate-float">
+                <span class="text-xs font-medium">برای طلوع ماه اسکرول کنید</span>
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                </svg>
+            </a>
+        </section>
+
+        <!-- بخش منو و فیلتر دسته‌بندی‌ها -->
+        <section id="menu-section" class="max-w-6xl mx-auto px-4 sm:px-6 pb-32 pt-6">
+            
+            <!-- نوار فیلتر دسته‌بندی‌ها -->
+            <div class="sticky top-16 sm:top-20 z-30 py-4 -mx-4 px-4 sm:mx-0 sm:px-0">
+                <div class="glass-card rounded-2xl p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <button onclick="filterCategory('all')" data-cat="all" class="cat-btn active whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-transparent text-slate-200 hover:bg-white/10 transition">
+                        همه آیتم‌ها
+                    </button>
+                    <button onclick="filterCategory('espresso')" data-cat="espresso" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                        ☕ اسپرسو بار
+                    </button>
+                    <button onclick="filterCategory('tea')" data-cat="tea" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                        🍵 دمنوش و گرم
+                    </button>
+                    <button onclick="filterCategory('cold-bar')" data-cat="cold-bar" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                        🧊 بار سرد و ماکتیل
+                    </button>
+                    <button onclick="filterCategory('dessert')" data-cat="dessert" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                        🍰 کیک و دسر
+                    </button>
+                    <button onclick="filterCategory('breakfast')" data-cat="breakfast" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs sm:text-sm border border-white/10 text-slate-200 hover:bg-white/10 transition">
+                        🥐 صبحانه و میان‌وعده
+                    </button>
+                </div>
+            </div>
+
+            <!-- کانتینر نمایش آیتم‌های منو -->
+            <div id="menu-container" class="mt-8 space-y-14">
+                <!-- آیتم‌ها با جاوااسکریپت رندر می‌شوند -->
+            </div>
+        </section>
+
+        <!-- فوتر -->
+        <footer class="relative z-10 border-t border-gold-400/15 bg-night-950/75 backdrop-blur-md">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 text-center">
+                <h3 class="text-xl font-bold text-gold-300">کافه ماهتاب (Lunar Café)</h3>
+                <p class="text-sm text-slate-400 mt-2">همه‌روزه از ساعت ۸ صبح تا ۱۲ شب میزبان لحظات آرام شما هستیم.</p>
+                <p class="text-xs text-slate-500 mt-4">© ۱۴۰۵ کافه ماهتاب — تمامی حقوق محفوظ است.</p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- دکمه شناور سبد سفارش (Floating Cart Button) -->
+    <button 
+        onclick="toggleCartModal()"
+        id="floating-cart-btn"
+        class="fixed bottom-6 left-6 z-40 flex items-center gap-3 px-5 py-3.5 rounded-full btn-gold shadow-2xl shadow-gold-500/30 font-bold text-sm"
+    >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
+        </svg>
+        <span id="floating-cart-text">سبد سفارش (۰)</span>
+    </button>
+
+    <!-- مودال سبد خرید -->
+    <div id="cart-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass-card modal-animate w-full max-w-lg rounded-3xl overflow-hidden flex flex-col max-h-[85vh]">
+            <!-- هدر مودال -->
+            <div class="px-6 py-5 border-b border-gold-400/20 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span>
+                    <h3 class="text-lg font-bold text-gold-300">سبد سفارش شما</h3>
+                </div>
+                <button onclick="toggleCartModal()" class="p-1.5 rounded-full hover:bg-white/10 text-slate-300 transition" aria-label="بستن">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- لیست آیتم‌های سبد -->
+            <div id="cart-items-list" class="p-6 overflow-y-auto space-y-4 flex-1">
+                <!-- محتوا با جاوااسکریپت پر می‌شود -->
+            </div>
+
+            <!-- فوتر مودال -->
+            <div class="p-6 border-t border-gold-400/20 bg-night-950/60">
+                <div class="flex items-center justify-between text-base mb-5">
+                    <span class="text-slate-300">مجموع قابل پرداخت:</span>
+                    <span id="cart-total-price" class="font-extrabold text-xl text-gold-300">۰ تومان</span>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="submitOrder()" id="submit-order-btn" class="flex-1 btn-gold py-3 rounded-xl font-bold text-sm sm:text-base">
+                        ثبت سفارش
+                    </button>
+                    <button onclick="clearCart()" class="px-4 py-3 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-400/40 text-slate-300 hover:text-red-200 text-sm transition">
+                        پاک کردن
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- پیام اعلان (Toast) -->
+    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full glass-card border-gold-400/50 text-gold-200 text-sm font-medium opacity-0 pointer-events-none translate-y-[-10px]">
+        به سبد سفارش اضافه شد
+    </div>
+
+    <script>
+        // ==========================================
+        // ۱. داده‌های منوی کافه ماهتاب
+        // ==========================================
+        const MEDIA_IMAGES = {
+    espresso: 'images/coffee.jpg',
+    tea: 'images/tea-herbal.jpg',
+    coldBar: 'images/lemonade.jpg',
+    dessert: 'images/chocolate-cake.jpg'
+        };
+
+        const FALLBACK_IMAGES = {
+            espresso: 'https://placehold.co/600x400/0d152b/e5c16c?text=Espresso+Bar',
+            tea: 'https://placehold.co/600x400/0d152b/e5c16c?text=Herbal+Tea',
+            coldBar: 'https://placehold.co/600x400/0d152b/e5c16c?text=Cold+Bar',
+            dessert: 'https://placehold.co/600x400/0d152b/e5c16c?text=Desserts',
+            breakfast: 'https://placehold.co/600x400/0d152b/e5c16c?text=Breakfast'
+        };
+
+        function getCategoryImage(catId) {
+            if (catId === 'espresso') return MEDIA_IMAGES.espresso;
+            if (catId === 'tea') return MEDIA_IMAGES.tea;
+            if (catId === 'cold-bar') return MEDIA_IMAGES.coldBar;
+            if (catId === 'dessert') return MEDIA_IMAGES.dessert;
+            return MEDIA_IMAGES.espresso;
+        }
+
+        function handleImageFallback(imgEl, catId) {
+            if (!imgEl || imgEl.dataset.fallbackApplied) return;
+            imgEl.dataset.fallbackApplied = 'true';
+            imgEl.src = FALLBACK_IMAGES[catId] || FALLBACK_IMAGES.espresso;
+        }
+
+        const categories = [
+            { id: 'espresso', title: 'قهوه‌های تخصصی و اسپرسو بار', icon: '☕', subtitle: 'دم‌آوری شده با دانه‌های تازه برشت عربیکا', image: MEDIA_IMAGES.espresso },
+            { id: 'tea', title: 'دمنوش‌ها و نوشیدنی‌های گرم', icon: '🍵', subtitle: 'ترکیبات آرام‌بخش و معطر مناسب شب', image: MEDIA_IMAGES.tea },
+            { id: 'cold-bar', title: 'بار سرد و آیس کافی‌ها', icon: '🧊', subtitle: 'خنک، باطراوت و الهام‌گرفته از آسمان شب', image: MEDIA_IMAGES.coldBar },
+            { id: 'dessert', title: 'کیک، شیرینی و دسرهای خانگی', icon: '🍰', subtitle: 'پخت روز در کارگاه قنادی کافه ماهتاب', image: MEDIA_IMAGES.dessert },
+            { id: 'breakfast', title: 'میان‌وعده و صبحانه', icon: '🥐', subtitle: 'ساده، مقوی و تهیه‌شده از مواد اولیه تازه', image: MEDIA_IMAGES.espresso }
+        ];
+
+       const menuItems = [
+    // اسپرسو بار
+    { id: 1, cat: 'espresso', name: 'اسپرسو دبل (تک‌خاستگاه)', desc: 'عصاره‌گیری دقیق از دانه عربیکا اتیوپی با نت‌های شکلات تلخ و مرکبات.', price: 85000, image: MEDIA_IMAGES.espresso },
+    { id: 2, cat: 'espresso', name: 'آمریکانو گرم', desc: 'ترکیب دو شات اسپرسو تازه با آب جوش فیلترشده و بافت نرم.', price: 95000, image: MEDIA_IMAGES.espresso },
+    { id: 3, cat: 'espresso', name: 'لاته کلاسیک', desc: 'اسپرسو دبل همراه با شیر بخارداده مخملی و لایه ظریف فوم.', price: 125000, image: 'images/latte.jpg' },
+    { id: 4, cat: 'espresso', name: 'کاپوچینو ایتالیایی', desc: 'تعادل ایده‌آل اسپرسو، شیر گرم و فوم غلیظ و لطیف.', price: 120000, image: MEDIA_IMAGES.espresso },
+    { id: 5, cat: 'espresso', name: 'موکا شکلات بلژیکی', desc: 'اسپرسو دبل، سس شکلات تلخ دست‌ساز و شیر بخارداده.', price: 145000, image: MEDIA_IMAGES.espresso },
+    { id: 6, cat: 'espresso', name: 'آفوگاتو وانیل', desc: 'اسکوپ بستنی وانیل فرانسوی غرق‌شده در یک شات اسپرسو داغ.', price: 135000, image: MEDIA_IMAGES.espresso },
+
+    // دمنوش و نوشیدنی گرم
+    { id: 7, cat: 'tea', name: 'دمنوش آرامش مهتاب', desc: 'ترکیب گل گاوزبان، به‌لیمو، بابونه و کمی عسل طبیعی کوهستان.', price: 110000, image: MEDIA_IMAGES.tea },
+    { id: 8, cat: 'tea', name: 'چای کرک زعفرانی', desc: 'چای اصیل دم‌شده با شیر، هل تازه، دارچین و زعفران ایرانی.', price: 115000, image: MEDIA_IMAGES.tea },
+    { id: 9, cat: 'tea', name: 'ماسالا هندی', desc: 'ترکیب گرم و تند ادویه‌های هندی با شیر فوم‌گرفته و شکر قهوه‌ای.', price: 110000, image: MEDIA_IMAGES.tea },
+    { id: 10, cat: 'tea', name: 'هات چاکلت فرانسوی', desc: 'شکلات ۷۰ درصد ذوب‌شده در شیر گرم با خامه سبک و مارشمالو.', price: 135000, image: MEDIA_IMAGES.tea },
+
+    // بار سرد
+    { id: 11, cat: 'cold-bar', name: 'آیس لاته کارامل', desc: 'اسپرسو تازه، شیر خنک، یخ کریستالی و سیروپ کارامل نمکی.', price: 140000, image: MEDIA_IMAGES.espresso },
+    { id: 12, cat: 'cold-bar', name: 'آیس آمریکانو', desc: 'دو شات اسپرسو خنک‌شده روی یخ با طعمی شفاف و انرژی‌بخش.', price: 105000, image: MEDIA_IMAGES.espresso },
+    { id: 13, cat: 'cold-bar', name: 'کلد برو (دم‌سرد ۱۲ ساعته)', desc: 'عصاره‌گیری آرام با آب سرد برای دستیابی به طعمی لطیف و کم‌اسیدیته.', price: 130000, image: MEDIA_IMAGES.espresso },
+    { id: 14, cat: 'cold-bar', name: 'ماکتیل کسوف (امضای کافه)', desc: 'ترکیب بلوبری، تمشک سیاه، لیمو ترش تازه، نعناع و سودا.', price: 155000, image: MEDIA_IMAGES.coldBar },
+    { id: 15, cat: 'cold-bar', name: 'ماکتیل شب مهتابی', desc: 'شربت لوندر، آب سیب سبز، لیمو و یخ خردشده.', price: 150000, image: MEDIA_IMAGES.coldBar },
+
+    // کیک و دسر
+    { id: 16, cat: 'dessert', name: 'چیزکیک سن‌سباستین', desc: 'چیزکیک پخته‌شده با بافت کرمی، روی کاراملی و سس شکلات گرم.', price: 175000, image: 'images/cheesecake.jpg' },
+    { id: 17, cat: 'dessert', name: 'تیرامیسو کلاسیک', desc: 'لیدی‌فینگر آغشته به اسپرسو، کرم ماسکارپونه و پودر کاکائو.', price: 160000, image: 'images/tiramisu.jpg' },
+    { id: 18, cat: 'dessert', name: 'کیک شکلاتی فاج', desc: 'لایه های نرم کیک شکلاتی مرطوب با گاناش شکلات تلخ.', price: 145000, image: MEDIA_IMAGES.dessert },
+    { id: 19, cat: 'dessert', name: 'پای سیب و دارچین', desc: 'سرو گرم همراه با یک اسکوپ بستنی وانیلی.', price: 140000, image: MEDIA_IMAGES.dessert },
+
+    // صبحانه و میان‌وعده
+    { id: 20, cat: 'breakfast', name: 'کروسان کره‌ای تازه', desc: 'خمیر هزارلای فرانسوی برشته و خوش‌عطر، همراه با مربا و کره.', price: 115000, image: 'images/croissant.jpg' },
+    { id: 21, cat: 'breakfast', name: 'تست آووکادو و تخم‌مرغ', desc: 'نان ساور دو برشته، پوره آووکادو، تخم‌مرغ پخته و دانه‌های کنجد.', price: 195000, image: MEDIA_IMAGES.espresso },
+    { id: 22, cat: 'breakfast', name: 'پنینی مرغ و پستو', desc: 'سینه مرغ گریل‌شده، سس پستو ریحان تازه، پنیر موزارلا و گوجه خشک.', price: 210000, image: MEDIA_IMAGES.espresso },
+    { id: 23, cat: 'breakfast', name: 'بشقاب صبحانه ماهتاب', desc: 'تخم‌مرغ، پنیر لیقوان، گردو، عسل، زیتون، گوجه‌خیار و نان تازه.', price: 240000, image: MEDIA_IMAGES.espresso }
+];
+
+        // وضعیت سبد خرید
+        let cart = {};
+        let currentFilter = 'all';
+
+        // تبدیل اعداد انگلیسی به فارسی و قالب‌بندی قیمت
+        function formatPrice(num) {
+            return num.toLocaleString('fa-IR');
+        }
+
+        function toPersianDigits(num) {
+            const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+            return String(num).replace(/\d/g, d => persianDigits[d]);
+        }
+
+        // ==========================================
+        // ۲. رندر کردن منو
+        // ==========================================
+        function renderMenu(filter = 'all') {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+
+            const visibleCategories = filter === 'all' 
+                ? categories 
+                : categories.filter(c => c.id === filter);
+
+            visibleCategories.forEach(cat => {
+                const items = menuItems.filter(item => item.cat === cat.id);
+                if (!items.length) return;
+
+                const section = document.createElement('div');
+                section.id = `cat-${cat.id}`;
+                section.className = 'scroll-mt-36';
+
+                section.innerHTML = `
+                    <div class="category-banner glass-card rounded-3xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-gold-400/25">
+                        <div class="flex items-center gap-4">
+                            <div class="menu-photo-frame w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shrink-0">
+                                <img
+                                    src="${cat.image || getCategoryImage(cat.id)}"
+                                    alt="${cat.title}"
+                                    class="menu-photo"
+                                    loading="lazy"
+                                    onerror="handleImageFallback(this, '${cat.id}')"
+                                >
+                            </div>
+                            <div>
+                                <h3 class="text-xl sm:text-2xl font-bold text-gold-300 flex items-center gap-2">
+                                    <span>${cat.icon}</span>
+                                    <span>${cat.title}</span>
+                                </h3>
+                                <p class="text-xs sm:text-sm text-slate-300/85 mt-1">${cat.subtitle}</p>
+                            </div>
+                        </div>
+                        <span class="self-start sm:self-center px-3 py-1 rounded-full bg-gold-400/10 border border-gold-400/25 text-xs text-gold-200">${toPersianDigits(items.length)} مورد</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                        ${items.map(item => `
+                            <article class="glass-card rounded-2xl p-4 sm:p-5 flex items-stretch gap-4">
+                                <div class="menu-photo-frame w-24 h-24 sm:w-28 sm:h-28 rounded-2xl shrink-0 self-center">
+                                    <img
+                                        src="${item.image || getCategoryImage(item.cat)}"
+                                        alt="${item.name}"
+                                        class="menu-photo"
+                                        loading="lazy"
+                                        onerror="handleImageFallback(this, '${item.cat}')"
+                                    >
+                                </div>
+                                <div class="flex-1 flex flex-col justify-between gap-3 min-w-0">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2">
+                                            <h4 class="text-base sm:text-lg font-bold text-white leading-snug">${item.name}</h4>
+                                            <span class="shrink-0 text-sm sm:text-base font-bold text-gold-300">${formatPrice(item.price)} <span class="text-xs font-normal text-slate-300">تومان</span></span>
+                                        </div>
+                                        <p class="text-xs sm:text-sm text-slate-300/90 mt-1.5 leading-relaxed">${item.desc}</p>
+                                    </div>
+                                    <div class="flex items-center justify-end">
+                                        <button 
+                                            onclick="addToCart(${item.id})"
+                                            class="btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                                            </svg>
+                                            افزودن به سبد
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        function filterCategory(catId) {
+            currentFilter = catId;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.cat === catId);
+            });
+            renderMenu(catId);
+        }
+
+        function scrollToCategory(catId) {
+            filterCategory(catId);
+            document.getElementById('menu-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // ۳. مدیریت سبد سفارش
+        // ==========================================
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, 0)';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -10px)';
+            }, 2200);
+        }
+
+        function addToCart(itemId) {
+            const item = menuItems.find(i => i.id === itemId);
+            if (!item) return;
+            cart[itemId] = (cart[itemId] || 0) + 1;
+            updateCartUI();
+            showToast(`«${item.name}» به سبد سفارش اضافه شد`);
+        }
+
+        function changeQty(itemId, delta) {
+            if (!cart[itemId]) return;
+            cart[itemId] += delta;
+            if (cart[itemId] <= 0) {
+                delete cart[itemId];
+            }
+            updateCartUI();
+        }
+
+        function clearCart() {
+            cart = {};
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalItems = Object.values(cart).reduce((sum, q) => sum + q, 0);
+            const totalPrice = Object.entries(cart).reduce((sum, [id, q]) => {
+                const item = menuItems.find(i => i.id === Number(id));
+                return sum + (item ? item.price * q : 0);
+            }, 0);
+
+            document.getElementById('header-cart-badge').textContent = toPersianDigits(totalItems);
+            document.getElementById('floating-cart-text').textContent = `سبد سفارش (${toPersianDigits(totalItems)})`;
+            document.getElementById('cart-total-price').textContent = `${formatPrice(totalPrice)} تومان`;
+
+            const listEl = document.getElementById('cart-items-list');
+            const submitBtn = document.getElementById('submit-order-btn');
+
+            if (totalItems === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 text-slate-400">
+                        <p class="text-base">سبد سفارش شما در حال حاضر خالی است.</p>
+                        <p class="text-xs mt-1">از منو آیتم‌های دلخواهتان را انتخاب کنید.</p>
+                    </div>
+                `;
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            listEl.innerHTML = Object.entries(cart).map(([id, qty]) => {
+                const item = menuItems.find(i => i.id === Number(id));
+                if (!item) return '';
+                return `
+                    <div class="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl p-3.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="menu-photo-frame w-12 h-12 rounded-xl shrink-0">
+                                <img
+                                    src="${item.image || getCategoryImage(item.cat)}"
+                                    alt="${item.name}"
+                                    class="menu-photo"
+                                    onerror="handleImageFallback(this, '${item.cat}')"
+                                >
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="font-bold text-sm text-white truncate">${item.name}</h5>
+                                <p class="text-xs text-gold-300 mt-0.5">${formatPrice(item.price * qty)} تومان</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 bg-night-950/70 rounded-xl p-1 border border-gold-400/20 shrink-0">
+                            <button onclick="changeQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-gold-400/20 hover:bg-gold-400 hover:text-night-950 text-gold-300 font-bold flex items-center justify-center transition">+</button>
+                            <span class="w-6 text-center text-sm font-bold">${toPersianDigits(qty)}</span>
+                            <button onclick="changeQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-red-500/30 text-slate-200 font-bold flex items-center justify-center transition">−</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleCartModal() {
+            const modal = document.getElementById('cart-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                updateCartUI();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function submitOrder() {
+            const totalItems = Object.values(cart).reduce((sum, q) => sum + q, 0);
+            if (!totalItems) return;
+            clearCart();
+            toggleCartModal();
+            showToast('✨ سفارش شما با موفقیت ثبت شد! به‌زودی آماده می‌شود.');
+        }
+
+        // بستن مودال با کلیک بیرون از آن
+        document.getElementById('cart-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'cart-modal') toggleCartModal();
+        });
+
+        // ==========================================
+        // ۴. انیمیشن حرکت ماه با اسکرول (Scroll-Linked Parallax)
+        // ==========================================
+        const moonLayer = document.getElementById('moon-layer');
+        const moonAura = document.getElementById('moon-aura');
+        let targetScroll = 0;
+        let currentScroll = 0;
+
+        function updateMoonParallax() {
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            targetScroll = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+            // نرمی حرکت (Lerp)
+            currentScroll += (targetScroll - currentScroll) * 0.08;
+
+            // حرکت از پایین صفحه (52vh) به سمت بالا (6vh)
+            const startY = 52;
+            const endY = 4;
+            const translateY = startY + (endY - startY) * currentScroll;
+
+            // تغییر مقیاس و درخشش بسیار ظریف هنگام طلوع ماه
+            const scale = 0.92 + currentScroll * 0.14;
+            const brightness = 0.96 + currentScroll * 0.16;
+
+            moonLayer.style.transform = `translate3d(-50%, ${translateY}vh, 0) scale(${scale})`;
+            moonLayer.style.filter = `brightness(${brightness})`;
+            moonAura.style.opacity = `${0.68 + currentScroll * 0.32}`;
+
+            requestAnimationFrame(updateMoonParallax);
+        }
+
+        // ==========================================
+        // ۵. رسم ستاره‌های چشمک‌زن در پس‌زمینه (Canvas)
+        // ==========================================
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stars = [];
+            const count = Math.min(140, Math.floor((canvas.width * canvas.height) / 9000));
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 1.4 + 0.3,
+                    alpha: Math.random() * 0.8 + 0.2,
+                    speed: Math.random() * 0.015 + 0.005,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function drawStars(time) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (const s of stars) {
+                const twinkle = 0.5 + 0.5 * Math.sin(time * s.speed * 0.12 + s.phase);
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 248, 225, ${s.alpha * twinkle})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(drawStars);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // راه‌اندازی اولیه
+        window.onload = function () {
+            renderMenu('all');
+            updateCartUI();
+            resizeCanvas();
+            requestAnimationFrame(drawStars);
+            requestAnimationFrame(updateMoonParallax);
+        };
+    </script>
+</body>
+</html>
